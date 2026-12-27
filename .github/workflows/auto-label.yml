@@ -35,7 +35,7 @@ jobs:
             // GitHub 아이디
             const members = {
               'chaewon41': '🍓채원',
-              'Hyobee02': '🍒효비',
+              'hyobee02': '🍒효비',
               'nueisx': '🥝시은',
               '2516391': '🍇지영',
             };
