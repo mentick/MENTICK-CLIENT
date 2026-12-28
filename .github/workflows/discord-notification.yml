@@ -1,0 +1,69 @@
+name: Discord Issue and PR Notifications
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    branches: [develop, main]
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    name: Send Discord notification card
+    if: >-
+      github.event_name == 'issues' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Send card to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ITEM_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          ITEM_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          ITEM_URL: ${{ github.event.issue.html_url || github.event.pull_request.html_url }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          CARD_AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
+          CARD_AVATAR: ${{ github.event.issue.user.avatar_url || github.event.pull_request.user.avatar_url }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::error::DISCORD_WEBHOOK_URL Secret을 등록해주세요."
+            exit 1
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then
+            heading="📌 새 이슈가 등록됐어요"
+            color=3447003
+          else
+            heading="👯 새 PR이 올라왔어요"
+            color=5814783
+          fi
+
+          payload=$(jq -n \
+            --arg heading "$heading" \
+            --arg number "$ITEM_NUMBER" \
+            --arg title "$ITEM_TITLE" \
+            --arg url "$ITEM_URL" \
+            --arg author "$CARD_AUTHOR" \
+            --arg avatar "$CARD_AVATAR" \
+            --arg base "$PR_BASE" \
+            --argjson color "$color" \
+            '{
+              allowed_mentions: {parse: []},
+              embeds: [{
+                title: ("\($heading) · #\($number) \($title)" | .[0:120]),
+                url: $url,
+                color: $color,
+                author: {name: $author, icon_url: $avatar},
+                fields: (if $base == "" then [] else [{name: "대상 브랜치", value: $base, inline: true}] end)
+              }]
+            }')
+
+          curl --fail --silent --show-error --max-time 15 \
+            --output /dev/null \
+            --header 'Content-Type: application/json' \
+            --data-binary "$payload" \
+            "$DISCORD_WEBHOOK_URL"
