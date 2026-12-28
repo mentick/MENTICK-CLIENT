@@ -1,0 +1,81 @@
+language: "ko-KR"
+inheritance: true
+early_access: false
+
+tone_instructions: |
+  1. 한국어로 부드럽고 존중하는 말투를 사용하세요. 문제의 원인과 개선 방법은 구체적으로 설명하세요.
+  2. 구현 의도가 불분명하면 질문으로 확인하고, 필요하면 공식 문서 링크를 덧붙이세요.
+  3. 잘한 점은 구체적이고 짧게 칭찬하세요.
+  4. 비판보다는 개선 제안을 우선하세요.
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: false
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - "^develop$"
+      - "^main$"
+
+  path_filters:
+    - "!pnpm-lock.yaml"
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/coverage/**"
+
+  path_instructions:
+    - path: "src/**/*.{ts,tsx}"
+      instructions: |
+        ### 네이밍과 컴포넌트
+        - 폴더명과 파일명은 kebab-case, React 컴포넌트명과 타입명은 PascalCase,
+          일반 함수명과 변수명은 camelCase를 사용하세요.
+        - 컴포넌트와 일반 함수에는 화살표 함수를 사용하고, 내보낼 때는 Named Export를 기본으로 하세요.
+        - 자식이 없는 JSX 요소는 self-closing 태그를 사용하세요.
+        - 함수명은 역할이 드러나는 동사와 명사로 짓고, handle 접두사는 이벤트 핸들러에만 사용하세요.
+        - 불리언 상태는 isLoading처럼, 존재 여부를 반환하는 유틸은 hasEmail처럼 이름을 지으세요.
+
+        ### 타입과 변수
+        - 객체 형태의 타입은 가능하면 interface로 선언하세요. 유니언, 튜플, 리터럴 등에는 type을 사용하세요.
+        - Props 타입 이름은 HeaderProps처럼 Props로 끝나게 하세요.
+        - 재할당이 없으면 const, 필요하면 let을 사용하세요. var는 사용하지 마세요.
+        - 고정된 설정값은 UPPER_SNAKE_CASE, 지역 변수는 const로 선언해도 camelCase를 사용하세요.
+        - 문자열에 값을 삽입할 때는 템플릿 리터럴을 사용하세요.
+
+        ### 배열과 렌더링
+        - 배열 복사는 스프레드를 사용하고, 반복 목적에 맞게 map, filter, find, forEach를 선택하세요.
+          반복 횟수나 종료 조건을 직접 제어해야 할 때는 for문을 사용할 수 있습니다.
+        - 필요한 속성은 구조 분해 할당으로 가져오세요.
+        - 동적 리스트의 key는 안정적이고 고유한 id를 사용하세요. 순서와 개수가 고정된 리스트에는 index를 허용합니다.
+          렌더링마다 바뀌는 랜덤 값은 key로 사용하지 마세요.
+
+        ### 시맨틱 마크업과 접근성
+        - 콘텐츠 역할에 맞는 시맨틱 요소를 사용하세요. 의미 있는 래퍼가 필요 없으면 Fragment를 사용하고,
+          레이아웃용 래퍼가 필요하면 div를 사용할 수 있습니다.
+        - 사용자 동작에는 button, 페이지 이동에는 a를 사용하고, 키보드 포커스가 보이게 하세요.
+        - 페이지에는 h1을 하나 두고, 헤딩 레벨을 순서대로 사용하세요.
+        - 텍스트 없는 버튼에는 aria-label을 지정하세요. 동적으로 바뀌는 알림에는 필요에 따라 aria-live를 사용하세요.
+        - 펼침 상태는 aria-expanded로 전달하고, 메뉴처럼 팝업을 여는 컨트롤에는 해당하는 aria-haspopup을 사용하세요.
+        - 입력창 id와 label의 htmlFor를 연결하고, 추가 설명이나 오류 메시지는 aria-describedby로 연결하세요.
+
+    - path: "src/**/*.{tsx,css}"
+      instructions: |
+        - 레이아웃용 래퍼에 이름을 붙일 때는 container를 사용하고, 다른 스타일 이름은 역할이 드러나게 지으세요.
+        - 프로젝트에 Tailwind 클래스 정렬 플러그인이 설정되어 있으면 그 정렬 결과를 따르세요.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        - 시크릿 하드코딩, 불필요한 토큰 권한, 의도보다 넓은 실행 조건을 확인하세요.
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+
+chat:
+  auto_reply: true
