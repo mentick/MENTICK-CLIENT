@@ -5,7 +5,9 @@ on:
     types: [opened]
   pull_request:
     branches: [develop, main]
-    types: [opened]
+    types: [opened, reopened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
 
 permissions: {}
 
@@ -14,7 +16,14 @@ jobs:
     name: Send Discord notification card
     if: >-
       github.event_name == 'issues' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(fromJSON('["develop", "main"]'), github.event.pull_request.base.ref) &&
+       (github.event_name == 'pull_request_review'
+        && !github.event.pull_request.draft
+        && contains(fromJSON('["approved", "changes_requested"]'), github.event.review.state) ||
+        github.event_name == 'pull_request'
+        && ((github.event.action == 'closed' && github.event.pull_request.merged) ||
+            (github.event.action != 'closed' && !github.event.pull_request.draft))))
     runs-on: ubuntu-latest
     timeout-minutes: 2
 
@@ -22,27 +31,55 @@ jobs:
       - name: Send card to Discord
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ITEM_ACTION: ${{ github.event.action }}
           ITEM_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           ITEM_TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
           ITEM_URL: ${{ github.event.issue.html_url || github.event.pull_request.html_url }}
           PR_BASE: ${{ github.event.pull_request.base.ref }}
-          CARD_AUTHOR: ${{ github.event.issue.user.login || github.event.pull_request.user.login }}
-          CARD_AVATAR: ${{ github.event.issue.user.avatar_url || github.event.pull_request.user.avatar_url }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          CARD_AUTHOR: ${{ github.event.review.user.login || github.event.issue.user.login || github.event.sender.login }}
+          CARD_AVATAR: ${{ github.event.review.user.avatar_url || github.event.issue.user.avatar_url || github.event.sender.avatar_url }}
         run: |
           if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
             echo "::error::DISCORD_WEBHOOK_URL Secret을 등록해주세요."
             exit 1
           fi
 
-          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then
-            heading="📌 새 이슈가 등록됐어요"
-            color=3447003
-          else
-            heading="👯 새 PR이 올라왔어요"
-            color=5814783
-          fi
+          case "$GITHUB_EVENT_NAME:$ITEM_ACTION:${REVIEW_STATE,,}" in
+            issues:opened:)
+              heading="📌 새 이슈가 등록됐어요"
+              color=3447003
+              ;;
+            pull_request:opened:)
+              heading="👯 새 PR이 올라왔어요"
+              color=5814783
+              ;;
+            pull_request:reopened:)
+              heading="🔄 PR이 다시 열렸어요"
+              color=5814783
+              ;;
+            pull_request:ready_for_review:)
+              heading="👀 PR 리뷰 준비가 끝났어요"
+              color=5814783
+              ;;
+            pull_request:closed:)
+              heading="🏁 PR이 머지됐어요"
+              color=5763719
+              ;;
+            pull_request_review:submitted:approved)
+              heading="✅ PR 리뷰가 승인됐어요"
+              color=5763719
+              ;;
+            pull_request_review:submitted:changes_requested)
+              heading="🛠️ PR 수정이 요청됐어요"
+              color=15105570
+              ;;
+            *) exit 0 ;;
+          esac
 
           payload=$(jq -n \
+            --slurpfile event "$GITHUB_EVENT_PATH" \
+            --arg event_name "$GITHUB_EVENT_NAME" \
             --arg heading "$heading" \
             --arg number "$ITEM_NUMBER" \
             --arg title "$ITEM_TITLE" \
@@ -56,6 +93,19 @@ jobs:
               embeds: [{
                 title: ("\($heading) · #\($number) \($title)" | .[0:120]),
                 url: $url,
+                description: (
+                  $event[0]
+                  | if $event_name == "issues" then .issue.body
+                    elif $event_name == "pull_request_review" then .review.body
+                    else .pull_request.body
+                    end
+                  | (. // "")
+                  | gsub("^\\s+|\\s+$"; "")
+                  | if . == "" then "작성된 본문이 없어요."
+                    elif length > 500 then .[0:499] + "…"
+                    else .
+                    end
+                ),
                 color: $color,
                 author: {name: $author, icon_url: $avatar},
                 fields: (if $base == "" then [] else [{name: "대상 브랜치", value: $base, inline: true}] end)
