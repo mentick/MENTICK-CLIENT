@@ -1,0 +1,50 @@
+name: Auto Assign Reviewers
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  auto-assign:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Assign author and request reviewers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const members = ['chaewon41', 'Hyobee02', 'nueisx', '2516391'];
+
+            const pr = context.payload.pull_request;
+            const target = pr ?? context.payload.issue;
+            const author = target.user.login;
+            const isAuthor = (member) =>
+              member.toLowerCase() === author.toLowerCase();
+
+            // 팀원이 작성한 이슈와 PR만 처리
+            if (!members.some(isAuthor)) return;
+
+            // 작성자를 Assignee로 지정
+            await github.rest.issues.addAssignees({
+              ...context.repo,
+              issue_number: target.number,
+              assignees: [author],
+            });
+
+            // 이슈와 Draft PR은 Assignee 지정만 수행
+            if (!pr || pr.draft) return;
+
+            // PR 작성자를 제외한 팀원에게 리뷰 요청
+            const reviewers = members.filter((member) => !isAuthor(member));
+
+            await github.rest.pulls.requestReviewers({
+              ...context.repo,
+              pull_number: pr.number,
+              reviewers,
+            });
