@@ -1,14 +1,8 @@
 import { execSync } from 'node:child_process'
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 const SVG_DIR = 'src/shared/assets/icons'
 const ICON_DIR = 'src/shared/ui/icons'
-
-const toComponentName = (fileName) =>
-  `${fileName
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join('')}Icon`
 
 // 1. 기존 아이콘 삭제
 rmSync(ICON_DIR, { recursive: true, force: true })
@@ -25,15 +19,17 @@ if (hasSvg) {
 }
 
 // 3. index.ts 만들기
-const fileNames = readdirSync(ICON_DIR)
-  .filter((file) => file.endsWith('.tsx'))
-  .map((file) => file.replace('.tsx', ''))
-  .sort()
-
-const exportLines = fileNames.map(
-  (fileName) => `export { ${toComponentName(fileName)} } from "./${fileName}";`,
-)
+const exportLines = readdirSync(ICON_DIR)
+.filter((file) => file.endsWith('.tsx'))
+.sort()
+.map((file) => {
+  const fileName = file.replace('.tsx', '')
+  const content = readFileSync(`${ICON_DIR}/${file}`, 'utf-8')
+  const [, componentName] = content.match(/export const (\w+)/)
+  
+  return `export { ${componentName} } from "./${fileName}";`
+})
 
 writeFileSync(`${ICON_DIR}/index.ts`, `${exportLines.join('\n')}\n`)
 
-console.log(`✅ 아이콘 ${fileNames.length}개 생성 완료`)
+console.log(`✅ 아이콘 ${exportLines.length}개 생성 완료`)
