@@ -1,3 +1,3 @@
-export function App() {
+export const App = () => {
   return <main>MENTICK</main>;
-}
+};

@@ -1,4 +1,4 @@
-language: "ko-KR"
+language: 'ko-KR'
 early_access: false
 
 tone_instructions: |
@@ -8,7 +8,7 @@ tone_instructions: |
   4. 비판보다는 개선 제안을 우선하세요.
 
 reviews:
-  profile: "assertive"
+  profile: 'assertive'
   request_changes_workflow: false
   high_level_summary: false
   poem: false
@@ -20,18 +20,18 @@ reviews:
     auto_incremental_review: true
     drafts: false
     base_branches:
-      - "^develop$"
-      - "^main$"
+      - '^develop$'
+      - '^main$'
 
   path_filters:
-    - "!pnpm-lock.yaml"
-    - "!**/node_modules/**"
-    - "!**/dist/**"
-    - "!**/coverage/**"
-    - "!**/mockServiceWorker.js"
+    - '!pnpm-lock.yaml'
+    - '!**/node_modules/**'
+    - '!**/dist/**'
+    - '!**/coverage/**'
+    - '!**/mockServiceWorker.js'
 
   path_instructions:
-    - path: "src/**/*.{ts,tsx}"
+    - path: 'src/**/*.{ts,tsx}'
       instructions: |
         ### 레이어 간 import
         - 의존 방향은 app → pages → features → shared입니다. 레이어 간 import는 하위 방향으로만 허용하며, 중간 레이어는 건너뛸 수 있습니다.
@@ -50,44 +50,44 @@ reviews:
         - 키보드로 조작할 수 있는지, 포커스가 보이는지, 아이콘 버튼의 이름과 상태를 스크린 리더가 알 수 있는지 확인하세요.
         - 입력 요소에 레이블이 연결되어 있고, 필요한 안내와 오류 메시지가 사용자에게 전달되는지 확인하세요.
 
-    - path: "src/**/*.{tsx,css}"
+    - path: 'src/**/*.{tsx,css}'
       instructions: |
         - 스타일 이름에서 해당 요소의 역할을 알 수 있는지 확인하세요.
 
-    - path: "src/app/**"
+    - path: 'src/app/**'
       instructions: |
         - 라우팅, 전역 Provider, 레이아웃 등 앱 전체를 구성하는 책임이 모여 있는지 확인하세요.
         - 특정 페이지나 기능에서만 쓰는 로직이 앱 초기화 코드에 섞이지 않았는지 확인하세요.
         - app에서 하위 레이어인 pages, features, shared를 직접 참조할 수 있습니다.
 
-    - path: "src/pages/**"
+    - path: 'src/pages/**'
       instructions: |
         - 라우트에 해당하는 화면을 구성하는 책임이 페이지에 있는지 확인하세요.
         - 다른 페이지 슬라이스나 상위 레이어인 app을 직접 import하지 않는지 확인하세요.
           하위 레이어인 features와 shared는 직접 참조할 수 있습니다.
 
-    - path: "src/features/**"
+    - path: 'src/features/**'
       instructions: |
         - 인증, 녹음 등 해당 기능의 사용자 동작과 로직이 같은 기능 안에 모여 있는지 확인하세요.
         - 다른 기능 슬라이스나 상위 레이어인 app, pages를 직접 import하지 않는지 확인하세요.
           하위 레이어인 shared는 직접 참조할 수 있습니다.
 
-    - path: "src/shared/**"
+    - path: 'src/shared/**'
       instructions: |
         - 여러 곳에서 재사용할 수 있는 코드인지, 특정 페이지나 기능에만 필요한 로직이 섞였는지 확인하세요.
         - 상위 레이어인 app, pages, features를 import하지 않는지 확인하세요.
 
-    - path: "src/shared/api/**"
+    - path: 'src/shared/api/**'
       instructions: |
         - API 요청이 실패했을 때 호출부가 오류를 구분하고 적절히 처리할 수 있는지 확인하세요.
         - 특정 화면에서만 쓰는 데이터 가공 로직이 공통 API 코드에 섞이지 않았는지 확인하세요.
 
-    - path: "src/shared/ui/**"
+    - path: 'src/shared/ui/**'
       instructions: |
         - 공통 UI가 특정 페이지나 기능의 상태에 의존하지 않고 재사용 가능한지 확인하세요.
         - props가 화면별 요구를 그대로 노출하지 않고 컴포넌트의 역할을 드러내는지 확인하세요.
 
-    - path: ".github/workflows/**"
+    - path: '.github/workflows/**'
       instructions: |
         - 시크릿 하드코딩, 불필요한 토큰 권한, 의도보다 넓은 실행 조건을 확인하세요.
 

@@ -1,8 +1,9 @@
-import { fileURLToPath, URL } from 'node:url'
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { fileURLToPath, URL } from 'node:url';
 
-const resolvePath = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+const resolvePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,4 +16,4 @@ export default defineConfig({
       '@shared': resolvePath('./src/shared'),
     },
   },
-})
+});
