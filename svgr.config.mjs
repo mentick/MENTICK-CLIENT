@@ -8,6 +8,7 @@ const config = {
                 name: 'preset-default',
                 params: { overrides: { removeViewBox: false }},
             },
+            'prefixIds',
         ],
     },
     template: (variables, { tpl }) => {
