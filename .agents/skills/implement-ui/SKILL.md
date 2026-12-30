@@ -18,6 +18,12 @@ description: Mentick의 React 화면과 UI 컴포넌트를 추가하거나 수�
 
 예를 들어 녹음 화면에서만 보이는 안내는 `src/pages/recording`, 녹음 상태와 동작을 연결한 컨트롤은 `src/features/recording`, 양쪽에서 쓸 수 있는 범용 아이콘 버튼은 `src/shared/ui`에 둡니다. 재사용하는 곳이 아직 하나라면 해당 페이지나 기능 가까이에 둡니다.
 
+## Props 설계
+
+- Props 객체 타입은 가능한 한 `interface`로 선언하고 `RecordingControlsProps`처럼 이름을 `Props`로 끝냅니다.
+- 컴포넌트의 기본 표시나 동작에 필요한 값과 콜백은 필수로 선언합니다. 값 없이도 동작할 수 있는 항목만 `?`로 표시합니다. 예를 들어 일시정지 버튼을 항상 표시한다면 `onPause`는 필수이고, 표시 여부가 선택인 보조 설명은 `description?: string`으로 둡니다.
+- 콜백 Props는 `onPause`, `onNoteSelect`처럼 `on` 뒤에 발생하는 동작을 붙입니다. 콜백을 받는 쪽의 실제 이벤트 핸들러는 `handlePause`, `handleNoteSelect`처럼 이름을 짓습니다. 호출할 때 전달하는 값과 반환 타입을 명시합니다. 예를 들어 선택한 ID만 전달하고 반환값이 없다면 `onNoteSelect: (noteId: string) => void`로 선언합니다.
+
 ## 변경한 UI의 접근성 확인
 
 - 동작에는 `button`, 페이지 이동에는 링크를 사용합니다. 페이지 제목은 `h1` 하나로 두고 하위 헤딩을 순서대로 배치합니다.
