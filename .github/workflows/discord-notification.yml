@@ -20,7 +20,7 @@ jobs:
        contains(fromJSON('["develop", "main"]'), github.event.pull_request.base.ref) &&
        (github.event_name == 'pull_request_review'
         && !github.event.pull_request.draft
-        && contains(fromJSON('["approved", "changes_requested"]'), github.event.review.state) ||
+        && contains(fromJSON('["approved", "changes_requested", "commented"]'), github.event.review.state) ||
         github.event_name == 'pull_request'
         && ((github.event.action == 'closed' && github.event.pull_request.merged) ||
             (github.event.action != 'closed' && !github.event.pull_request.draft))))
@@ -73,6 +73,10 @@ jobs:
             pull_request_review:submitted:changes_requested)
               heading="🛠️ PR 수정이 요청됐어요"
               color=15105570
+              ;;
+            pull_request_review:submitted:commented)
+              heading="🧚‍♀️ PR 리뷰 코멘트가 등록됐어요"
+              color=5814783
               ;;
             *) exit 0 ;;
           esac
