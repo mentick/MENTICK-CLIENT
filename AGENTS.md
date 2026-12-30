@@ -13,6 +13,7 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 | `src/shared` | 여러 화면이나 기능에서 재사용하는 UI, API, 훅, 유틸 등 |
 
 - 레이어 간 의존 방향은 `app → pages → features → shared`입니다. 하위 레이어를 직접 import할 수 있으며 중간 레이어는 건너뛰어도 됩니다.
+- `src/` 내부 모듈을 import할 때는 `@app`, `@pages`, `@features`, `@shared` 절대 경로 별칭을 사용합니다.
 - `pages`와 `features`에서는 같은 레이어의 다른 슬라이스를 직접 import하지 않습니다.
 - 특정 화면의 상태나 데이터 가공 로직은 그 화면이나 기능에 둡니다. `shared`에는 여러 곳에서 재사용할 수 있는 코드가 들어갑니다.
 
