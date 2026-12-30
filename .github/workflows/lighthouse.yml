@@ -3,7 +3,7 @@ name: Lighthouse
 on:
   pull_request:
     branches: [develop]
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
     # 화면이나 빌드에 영향을 주는 변경에서만 측정
     paths:
       - 'src/**'
@@ -18,14 +18,15 @@ on:
 
 permissions: {}
 
-# 새 커밋이 올라오면 같은 PR에서 진행 중인 이전 측정 취소
-concurrency:
-  group: lighthouse-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   measure:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base.ref.from)
+    # 실제 측정이 시작되는 경우에만 같은 PR의 이전 측정 취소
+    concurrency:
+      group: lighthouse-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
