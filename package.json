@@ -1,5 +1,6 @@
 {
   "name": "mentick-client",
+  "packageManager": "pnpm@12.18.0",
   "private": true,
   "version": "0.0.0",
   "type": "module",
