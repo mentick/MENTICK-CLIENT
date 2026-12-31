@@ -2,7 +2,7 @@ name: Lighthouse
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     types: [opened, synchronize, reopened, edited]
     # 화면이나 빌드에 영향을 주는 변경에서만 측정
     paths:
@@ -65,6 +65,7 @@ jobs:
           name: lighthouse-reports
           path: .lighthouseci/lhr-*.html
           include-hidden-files: true
+          overwrite: true
           if-no-files-found: error
 
       # 각 지표의 중앙값 계산해 댓글 작업에 전달
@@ -125,7 +126,7 @@ jobs:
             const { data: current } = await github.rest.pulls.get({
               owner, repo, pull_number: pullRequest.number,
             });
-            if (current.head.sha !== pullRequest.head.sha || current.base.ref !== 'develop') return;
+            if (current.head.sha !== pullRequest.head.sha || current.base.ref !== pullRequest.base.ref) return;
 
             const marker = '<!-- mentick-lighthouse-report -->';
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
@@ -138,7 +139,7 @@ jobs:
               const result = JSON.parse(metrics);
               lines.push(
                 '',
-                `\`/\` · 모바일 · ${result.runs}회 측정 중앙값 · ${commit}`,
+                `\`/\` · 데스크톱 · ${result.runs}회 측정 중앙값 · ${commit}`,
                 '',
                 '| 성능 | 접근성 | 권장사항 | SEO |',
                 '| :---: | :---: | :---: | :---: |',

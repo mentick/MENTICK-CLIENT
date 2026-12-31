@@ -4,7 +4,10 @@
       "staticDistDir": "./dist",
       "isSinglePageApplication": true,
       "url": ["http://localhost/"],
-      "numberOfRuns": 3
+      "numberOfRuns": 3,
+      "settings": {
+        "preset": "desktop"
+      }
     }
   }
 }
