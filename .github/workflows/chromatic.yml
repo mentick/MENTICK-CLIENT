@@ -1,0 +1,101 @@
+name: Chromatic
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'src/**'
+      - '.storybook/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/chromatic.yml'
+  push:
+    branches: [develop]
+
+permissions: {}
+
+jobs:
+  chromatic:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    concurrency:
+      group: chromatic-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      storybook-url: ${{ steps.chromatic.outputs.storybookUrl }}
+      build-url: ${{ steps.chromatic.outputs.buildUrl }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish to Chromatic
+        id: chromatic
+        uses: chromaui/action@v19
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          buildScriptName: build-storybook
+          exitZeroOnChanges: true
+          autoAcceptChanges: develop
+
+  comment:
+    needs: chromatic
+    if: github.event_name == 'pull_request' && needs.chromatic.outputs.storybook-url
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Update Storybook PR comment
+        uses: actions/github-script@v7
+        env:
+          STORYBOOK_URL: ${{ needs.chromatic.outputs.storybook-url }}
+          BUILD_URL: ${{ needs.chromatic.outputs.build-url }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const marker = '<!-- mentick-storybook-preview -->';
+            const commit = context.payload.pull_request.head.sha.slice(0, 7);
+
+            const body = [
+              marker,
+              '## 📚🧚‍♀️ Storybook 미리보기',
+              '',
+              `커밋 \`${commit}\` 기준`,
+              '',
+              `- [Storybook 열기](${process.env.STORYBOOK_URL})`,
+              `- [Chromatic 빌드 확인](${process.env.BUILD_URL})`,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const previous = comments.find(
+              (comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
