@@ -1,0 +1,131 @@
+name: Vercel Preview
+
+on:
+  deployment_status:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  deployments: read
+  pull-requests: write
+
+jobs:
+  preview-comment:
+    name: PR Preview 댓글 갱신
+    if: >-
+      (github.event_name == 'deployment_status' &&
+       startsWith(github.event.deployment.environment, 'Preview') &&
+       contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    concurrency:
+      group: preview-comment-${{ github.event.deployment.sha || github.event.pull_request.head.sha }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # 배포 결과를 받거나 기존 Preview 결과를 찾아 PR 댓글을 갱신
+      - name: Preview 댓글 갱신
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { deployment, deployment_status: deploymentStatus, pull_request: eventPullRequest } = context.payload;
+            const sha = deployment?.sha ?? eventPullRequest?.head.sha;
+
+            if (!sha) return;
+
+            // 배포 이벤트면 현재 상태를 사용하고, PR 이벤트면 해당 커밋의 Preview 배포를 조회
+            let result = deploymentStatus;
+            if (!result) {
+              const { data: deployments } = await github.rest.repos.listDeployments({
+                owner,
+                repo,
+                sha,
+                per_page: 100,
+              });
+
+              for (const item of deployments) {
+                if (!item.environment?.startsWith('Preview')) continue;
+
+                const { data: statuses } = await github.rest.repos.listDeploymentStatuses({
+                  owner,
+                  repo,
+                  deployment_id: item.id,
+                  per_page: 100,
+                });
+                const terminalStatuses = statuses
+                  .filter(({ state }) => ['success', 'failure', 'error'].includes(state))
+                  .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+                if (terminalStatuses.length > 0) {
+                  result = terminalStatuses[0];
+                  break;
+                }
+              }
+            }
+
+            if (!result || !['success', 'failure', 'error'].includes(result.state)) return;
+
+            // 배포된 커밋과 현재 head가 일치하는 열린 PR을 찾음
+            let pullRequest = eventPullRequest;
+            if (!pullRequest) {
+              const { data: pullRequests } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner,
+                repo,
+                commit_sha: sha,
+              });
+              pullRequest = pullRequests.find((item) =>
+                item.state === 'open' &&
+                ['develop', 'main'].includes(item.base.ref) &&
+                item.head.sha === sha,
+              );
+            }
+
+            if (!pullRequest || pullRequest.head.sha !== sha) return;
+
+            // 성공 시 Preview 주소를, 실패 시 배포 상세 주소를 댓글에 표시
+            const previewUrl = result.environment_url || result.target_url;
+            const deploymentUrl = result.target_url || result.environment_url;
+            const succeeded = result.state === 'success';
+            if (succeeded && !previewUrl) return;
+
+            // PR마다 댓글 하나만 두고 새 결과로 갱신
+            const marker = '<!-- mentick-preview-deployment -->';
+            const commit = sha.slice(0, 7);
+            const body = succeeded
+              ? [
+                  marker,
+                  '## 🧑‍🩰 Preview 배포 완료',
+                  '',
+                  `💁‍♀️ [최신 Preview 확인하기](${previewUrl})`,
+                  `💌 커밋: \`${commit}\``,
+                ].join('\n')
+              : [
+                  marker,
+                  '## 🚨 Preview 배포 실패',
+                  '',
+                  deploymentUrl
+                    ? `🔎 [Vercel 배포 상세 확인하기](${deploymentUrl})`
+                    : 'Vercel 배포 로그를 확인해 주세요.',
+                  `💌 커밋: \`${commit}\``,
+                ].join('\n');
+
+            const issue = { owner, repo, issue_number: pullRequest.number };
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+            const previous = comments.find((comment) =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                ...issue,
+                comment_id: previous.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({ ...issue, body });
+            }
