@@ -83,22 +83,25 @@ jobs:
             throw new Error(`Expected ${expectedRuns} Lighthouse reports, found ${reports.length}`);
           }
 
-          const median = (readValue) => {
-            const values = reports.map(readValue);
-            if (!values.every(Number.isFinite)) {
-              throw new Error('A Lighthouse metric is missing');
+          const metrics = { runs: reports.length, incomplete: false };
+          const median = (name, readValue) => {
+            const values = reports.map(readValue).filter(Number.isFinite);
+            if (values.length !== reports.length) {
+              metrics.incomplete = true;
+              console.warn(`::warning::Lighthouse ${name}: ${values.length}/${reports.length} measurements available`);
             }
+            if (values.length === 0) return null;
             values.sort((a, b) => a - b);
             const middle = Math.floor(values.length / 2);
             return (values[Math.floor((values.length - 1) / 2)] + values[middle]) / 2;
           };
 
-          const metrics = { runs: reports.length };
           for (const category of ['performance', 'accessibility', 'best-practices', 'seo']) {
-            metrics[category] = Math.round(median((report) => report.categories[category]?.score) * 100);
+            const score = median(category, (report) => report.categories?.[category]?.score);
+            metrics[category] = score === null ? null : Math.round(score * 100);
           }
           for (const audit of ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time']) {
-            metrics[audit] = median((report) => report.audits[audit]?.numericValue);
+            metrics[audit] = median(audit, (report) => report.audits?.[audit]?.numericValue);
           }
           appendFileSync(process.env.GITHUB_OUTPUT, `metrics=${JSON.stringify(metrics)}\n`);
           NODE
@@ -137,20 +140,26 @@ jobs:
 
             if (metrics) {
               const result = JSON.parse(metrics);
+              const displayMetric = (value, format) => Number.isFinite(value) ? format(value) : '—';
               lines.push(
                 '',
                 `\`/\` · 데스크톱 · ${result.runs}회 측정 중앙값 · ${commit}`,
                 '',
                 '| 성능 | 접근성 | 권장사항 | SEO |',
                 '| :---: | :---: | :---: | :---: |',
-                `| **${result.performance}** | ${result.accessibility} | ${result['best-practices']} | ${result.seo} |`,
+                `| ${displayMetric(result.performance, (score) => `**${score}**`)} | ${result.accessibility ?? '—'} | ${result['best-practices'] ?? '—'} | ${result.seo ?? '—'} |`,
+              );
+              if (result.incomplete) {
+                lines.push('', '일부 지표는 수집된 값만으로 중앙값을 계산했어요. 측정값이 없는 지표는 `—`로 표시했어요.');
+              }
+              lines.push(
                 '',
                 '<details>',
                 '<summary>상세 성능 지표</summary>',
                 '',
-                `- 주요 콘텐츠 표시 시간 (LCP) **${(result['largest-contentful-paint'] / 1000).toFixed(2)}초**`,
-                `- 레이아웃 이동 (CLS) **${result['cumulative-layout-shift'].toFixed(3)}**`,
-                `- 총 차단 시간 (TBT) **${Math.round(result['total-blocking-time'])}ms**`,
+                `- 주요 콘텐츠 표시 시간 (LCP) ${displayMetric(result['largest-contentful-paint'], (ms) => `**${(ms / 1000).toFixed(2)}초**`)}`,
+                `- 레이아웃 이동 (CLS) ${displayMetric(result['cumulative-layout-shift'], (score) => `**${score.toFixed(3)}**`)}`,
+                `- 총 차단 시간 (TBT) ${displayMetric(result['total-blocking-time'], (ms) => `**${Math.round(ms)}ms**`)}`,
                 '',
                 '</details>',
               );
