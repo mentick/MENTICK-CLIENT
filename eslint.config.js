@@ -31,15 +31,33 @@ export default defineConfig([
       react: { version: '19.3' },
     },
     rules: {
-      'simple-import-sort/imports': 'error',
+      'simple-import-sort/imports': [
+        'error',
+        {
+          groups: [
+            ['^\\u0000'],
+            ['^node:', '^@?\\w'],
+            ['^@app(/|$)', '^@pages(/|$)', '^@features(/|$)', '^@shared(/|$)'],
+            ['^\\.'],
+          ],
+        },
+      ],
       'simple-import-sort/exports': 'error',
       'no-var': 'error',
       'prefer-const': 'error',
       'prefer-template': 'error',
       'func-style': ['error', 'expression'],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'VariableDeclarator > FunctionExpression[generator=false]',
+          message: '화살표 함수를 사용해주세요.',
+        },
+      ],
       '@typescript-eslint/consistent-type-definitions': ['error', 'interface'],
       'react/self-closing-comp': 'error',
       'react/no-array-index-key': 'warn',
+      'react/jsx-key': 'error',
       'react/function-component-definition': [
         'error',
         { namedComponents: 'arrow-function', unnamedComponents: 'arrow-function' },
