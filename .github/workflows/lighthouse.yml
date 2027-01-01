@@ -1,0 +1,182 @@
+name: Lighthouse
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+    # 화면이나 빌드에 영향을 주는 변경에서만 측정
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'vite.config.*'
+      - 'tsconfig*.json'
+      - 'lighthouserc.json'
+      - '.github/workflows/lighthouse.yml'
+
+permissions: {}
+
+jobs:
+  measure:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base.ref.from)
+    # 실제 측정이 시작되는 경우에만 같은 PR의 이전 측정 취소
+    concurrency:
+      group: lighthouse-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      metrics: ${{ steps.summary.outputs.metrics }}
+      report-url: ${{ steps.reports.outputs.artifact-url }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.17.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build app
+        run: pnpm build
+
+      - name: Measure Lighthouse
+        run: pnpm dlx @lhci/cli@0.18.0 collect
+
+      - name: Upload HTML reports
+        id: reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/lhr-*.html
+          include-hidden-files: true
+          overwrite: true
+          if-no-files-found: error
+
+      # 각 지표의 중앙값 계산해 댓글 작업에 전달
+      - name: Calculate median metrics
+        id: summary
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
+
+          const reports = readdirSync('.lighthouseci')
+            .filter((file) => /^lhr-.*\.json$/.test(file))
+            .map((file) => JSON.parse(readFileSync(`.lighthouseci/${file}`, 'utf8')));
+          const expectedRuns = JSON.parse(readFileSync('lighthouserc.json', 'utf8')).ci.collect.numberOfRuns;
+          if (reports.length !== expectedRuns) {
+            throw new Error(`Expected ${expectedRuns} Lighthouse reports, found ${reports.length}`);
+          }
+
+          const metrics = { runs: reports.length, incomplete: false };
+          const median = (name, readValue) => {
+            const values = reports.map(readValue).filter(Number.isFinite);
+            if (values.length !== reports.length) {
+              metrics.incomplete = true;
+              console.warn(`::warning::Lighthouse ${name}: ${values.length}/${reports.length} measurements available`);
+            }
+            if (values.length === 0) return null;
+            values.sort((a, b) => a - b);
+            const middle = Math.floor(values.length / 2);
+            return (values[Math.floor((values.length - 1) / 2)] + values[middle]) / 2;
+          };
+
+          for (const category of ['performance', 'accessibility', 'best-practices', 'seo']) {
+            const score = median(category, (report) => report.categories?.[category]?.score);
+            metrics[category] = score === null ? null : Math.round(score * 100);
+          }
+          for (const audit of ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time']) {
+            metrics[audit] = median(audit, (report) => report.audits?.[audit]?.numericValue);
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `metrics=${JSON.stringify(metrics)}\n`);
+          NODE
+
+  # PR 코드를 실행하는 측정 작업에는 댓글 쓰기 권한 주지 않음
+  comment:
+    needs: measure
+    if: ${{ !cancelled() && (needs.measure.result == 'success' || needs.measure.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Update Lighthouse PR comment
+        uses: actions/github-script@v7
+        env:
+          LIGHTHOUSE_METRICS: ${{ needs.measure.outputs.metrics }}
+          LIGHTHOUSE_REPORT_URL: ${{ needs.measure.outputs.report-url }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pullRequest = context.payload.pull_request;
+            const issue = { owner, repo, issue_number: pullRequest.number };
+            const { data: current } = await github.rest.pulls.get({
+              owner, repo, pull_number: pullRequest.number,
+            });
+            if (current.head.sha !== pullRequest.head.sha || current.base.ref !== pullRequest.base.ref) return;
+
+            const marker = '<!-- mentick-lighthouse-report -->';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const reportUrl = process.env.LIGHTHOUSE_REPORT_URL;
+            const metrics = process.env.LIGHTHOUSE_METRICS;
+            const commit = `커밋 \`${pullRequest.head.sha.slice(0, 7)}\``;
+            const lines = [marker, '## 🔦🧚‍♀️ Lighthouse 리포트'];
+
+            if (metrics) {
+              const result = JSON.parse(metrics);
+              const displayMetric = (value, format) => Number.isFinite(value) ? format(value) : '—';
+              lines.push(
+                '',
+                `\`/\` · 데스크탑 · ${result.runs}회 측정 중앙값 · ${commit}`,
+                '',
+                '| 성능 | 접근성 | 권장사항 | SEO |',
+                '| :---: | :---: | :---: | :---: |',
+                `| ${displayMetric(result.performance, (score) => `**${score}**`)} | ${result.accessibility ?? '—'} | ${result['best-practices'] ?? '—'} | ${result.seo ?? '—'} |`,
+              );
+              if (result.incomplete) {
+                lines.push('', '일부 지표는 수집된 값만으로 중앙값을 계산했어요. 측정값이 없는 지표는 `—`로 표시했어요.');
+              }
+              lines.push(
+                '',
+                '<details>',
+                '<summary>상세 성능 지표</summary>',
+                '',
+                `- 주요 콘텐츠 표시 시간 (LCP) ${displayMetric(result['largest-contentful-paint'], (ms) => `**${(ms / 1000).toFixed(2)}초**`)}`,
+                `- 레이아웃 이동 (CLS) ${displayMetric(result['cumulative-layout-shift'], (score) => `**${score.toFixed(3)}**`)}`,
+                `- 총 차단 시간 (TBT) ${displayMetric(result['total-blocking-time'], (ms) => `**${Math.round(ms)}ms**`)}`,
+                '',
+                '</details>',
+              );
+            } else {
+              lines.push('', commit, '', '⚠️ Lighthouse 결과를 가져오지 못했어요. Actions 실행 로그를 확인해 주세요.');
+            }
+
+            const logsLink = `[Actions 실행 로그](${runUrl})`;
+            lines.push('', reportUrl ? `[HTML 리포트 다운로드](${reportUrl}) · ${logsLink}` : logsLink);
+
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+            const previous = comments.find((comment) =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+            );
+            const body = lines.join('\n');
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...issue, body });
+            }
