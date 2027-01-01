@@ -1,6 +1,8 @@
+import { sentryRootOptions } from "@app/sentry";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@app/App";
+import { QueryProvider } from "@app/providers/query-provider";
 
 const enableMocking = async () => {
   if (!import.meta.env.DEV || import.meta.env.VITE_ENABLE_MSW !== "true") {
@@ -19,9 +21,11 @@ const enableMocking = async () => {
 };
 
 enableMocking().then(() => {
-  createRoot(document.getElementById("root")!).render(
+  createRoot(document.getElementById("root")!, sentryRootOptions).render(
     <StrictMode>
-      <App />
+      <QueryProvider>
+        <App />
+      </QueryProvider>
     </StrictMode>,
   );
 });
