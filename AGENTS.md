@@ -12,7 +12,15 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 | `src/features` | 인증, 녹음 등 기능별 사용자 동작과 로직 |
 | `src/shared` | 여러 화면이나 기능에서 재사용하는 UI, API, 훅, 유틸 등 |
 
-- 레이어 간 의존 방향은 `app → pages → features → shared`입니다. 하위 레이어를 직접 import할 수 있으며 중간 레이어는 건너뛰어도 됩니다.
+레이어 간 import는 표에 나온 하위 레이어로만 허용하며, 중간 레이어는 건너뛰어도 됩니다.
+
+| 현재 레이어 | 직접 import할 수 있는 다른 레이어 |
+| --- | --- |
+| `app` | `pages`, `features`, `shared` |
+| `pages` | `features`, `shared` |
+| `features` | `shared` |
+| `shared` | 없음 |
+
 - `src/` 내부 모듈을 import할 때는 `@app`, `@pages`, `@features`, `@shared` 절대 경로 별칭을 사용합니다.
 - `pages`와 `features`에서는 같은 레이어의 다른 슬라이스를 직접 import하지 않습니다.
 - 특정 화면의 상태나 데이터 가공 로직은 그 화면이나 기능에 둡니다. `shared`에는 여러 곳에서 재사용할 수 있는 코드가 들어갑니다.
@@ -42,4 +50,5 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 
 - `pnpm dev`로 앱을 실행해 변경된 화면과 동작을 확인합니다.
 - 코드 변경 후 관련 검증을 실행합니다. `pnpm lint`는 린트, `pnpm build`는 타입 검사와 빌드에 사용합니다.
+- `pnpm test`는 테스트를 watch 모드로 실행합니다. 테스트를 추가하거나 수정한 뒤 한 번만 확인할 때는 `pnpm test:run`을 사용합니다.
 - 작업을 마칠 때 변경 내용과 실제로 실행한 검증 결과를 공유합니다. 확인이 남은 항목이 있으면 함께 적습니다.
