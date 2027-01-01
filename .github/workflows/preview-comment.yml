@@ -120,3 +120,22 @@ jobs:
             } else {
               await github.rest.issues.createComment({ ...issue, body });
             }
+
+            // 동시 실행이 만든 중복 댓글을 정리하고 가장 오래된 댓글만 유지
+            const updatedComments = await github.paginate(github.rest.issues.listComments, issue);
+            const markerComments = updatedComments
+              .filter((comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+              )
+              .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id);
+
+            for (const duplicate of markerComments.slice(1)) {
+              try {
+                await github.rest.issues.deleteComment({
+                  ...issue,
+                  comment_id: duplicate.id,
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
