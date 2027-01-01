@@ -1,8 +1,9 @@
-import { createBrowserRouter, Navigate } from "react-router";
-import { MainLayout } from "@app/layouts/main-layout";
-import { SignInPage } from "@pages/sign-in/page";
-import { NotFoundPage } from "@pages/not-found/page";
-import { ROUTE_PATH } from "@shared/config/route-path";
+import { createBrowserRouter, Navigate } from 'react-router';
+
+import { MainLayout } from '@app/layouts/main-layout';
+import { NotFoundPage } from '@pages/not-found/page';
+import { SignInPage } from '@pages/sign-in/page';
+import { ROUTE_PATH } from '@shared/config/route-path';
 
 export const router = createBrowserRouter([
   {
@@ -21,28 +22,28 @@ export const router = createBrowserRouter([
       {
         path: ROUTE_PATH.NOTES,
         lazy: async () => {
-          const { NotesPage } = await import("@pages/notes/page");
+          const { NotesPage } = await import('@pages/notes/page');
           return { Component: NotesPage };
         },
       },
       {
         path: ROUTE_PATH.RECORDING,
         lazy: async () => {
-          const { RecordingPage } = await import("@pages/recording/page");
+          const { RecordingPage } = await import('@pages/recording/page');
           return { Component: RecordingPage };
         },
       },
       {
         path: ROUTE_PATH.NOTE_DETAIL,
         lazy: async () => {
-          const { NoteDetailPage } = await import("@pages/note-detail/page");
+          const { NoteDetailPage } = await import('@pages/note-detail/page');
           return { Component: NoteDetailPage };
         },
       },
       {
         path: ROUTE_PATH.SETTINGS,
         lazy: async () => {
-          const { SettingsPage } = await import("@pages/settings/page");
+          const { SettingsPage } = await import('@pages/settings/page');
           return { Component: SettingsPage };
         },
       },
