@@ -55,7 +55,7 @@ jobs:
             const comments = await github.paginate(github.rest.issues.listComments, issue);
 
             // 해당 커밋의 완료된 Preview 상태를 조회
-            const { data: deployments } = await github.rest.repos.listDeployments({
+            const deployments = await github.paginate(github.rest.repos.listDeployments, {
               owner,
               repo,
               sha,
