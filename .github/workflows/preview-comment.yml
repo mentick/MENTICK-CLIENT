@@ -104,6 +104,7 @@ jobs:
                   ? `🔎 [Vercel 배포 상세 확인하기](${deploymentUrl})`
                   : 'Vercel 배포 로그를 확인해 주세요.',
               `💌 커밋: \`${sha.slice(0, 7)}\``,
+              `<!-- mentick-preview-sha:${sha} -->`,
             ].join('\n');
 
             // PR마다 댓글 하나만 유지하고 최신 결과로 갱신
@@ -121,15 +122,26 @@ jobs:
               await github.rest.issues.createComment({ ...issue, body });
             }
 
-            // 동시 실행이 만든 중복 댓글을 정리하고 가장 오래된 댓글만 유지
+            // 동시 실행이 만든 중복 중 현재 PR head의 결과를 우선 유지
+            const { data: latestPr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: pullRequest.number,
+            });
             const updatedComments = await github.paginate(github.rest.issues.listComments, issue);
             const markerComments = updatedComments
               .filter((comment) =>
                 comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
               )
               .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id);
+            const currentHeadPrefix = `💌 커밋: \`${latestPr.head.sha.slice(0, 7)}\``;
+            const currentHeadComments = markerComments.filter((comment) =>
+              comment.body?.includes(`<!-- mentick-preview-sha:${latestPr.head.sha} -->`) ||
+              comment.body?.includes(currentHeadPrefix),
+            );
+            const commentToKeep = currentHeadComments.at(-1) ?? markerComments.at(-1);
 
-            for (const duplicate of markerComments.slice(1)) {
+            for (const duplicate of markerComments.filter((comment) => comment.id !== commentToKeep?.id)) {
               try {
                 await github.rest.issues.deleteComment({
                   ...issue,
