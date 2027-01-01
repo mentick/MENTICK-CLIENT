@@ -1,1 +1,11 @@
 @import 'tailwindcss';
+@import './tokens/colors.css';
+@import '@fontsource-variable/noto-sans-kr';
+@import './tokens/typography.css';
+@import './tokens/gradients.css';
+
+@layer base {
+  body {
+    @apply bg-background-page font-sans text-body text-text-primary;
+  }
+}

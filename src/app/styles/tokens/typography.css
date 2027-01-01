@@ -1,0 +1,72 @@
+@theme static {
+  --font-sans: 'Noto Sans KR Variable', sans-serif;
+
+  /* Display */
+  --text-display-48: 48px;
+  --text-display-48--line-height: 64px;
+  --text-display-48--font-weight: 600;
+  --text-display-48--letter-spacing: -2px;
+
+  --text-display: 32px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: 0px;
+
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: 0px;
+
+  /* Heading */
+  --text-heading-1: 26px;
+  --text-heading-1--line-height: 42px;
+  --text-heading-1--font-weight: 500;
+  --text-heading-1--letter-spacing: 0px;
+
+  --text-heading-2: 22px;
+  --text-heading-2--line-height: 36px;
+  --text-heading-2--font-weight: 500;
+  --text-heading-2--letter-spacing: 0px;
+
+  --text-heading-3: 18px;
+  --text-heading-3--line-height: 30px;
+  --text-heading-3--font-weight: 500;
+  --text-heading-3--letter-spacing: 0px;
+
+  /* Body */
+  --text-body-large: 16px;
+  --text-body-large--line-height: 26px;
+  --text-body-large--font-weight: 400;
+  --text-body-large--letter-spacing: 0px;
+
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: 0px;
+
+  --text-body-strong: 14px;
+  --text-body-strong--line-height: 22px;
+  --text-body-strong--font-weight: 500;
+  --text-body-strong--letter-spacing: 0px;
+
+  /* Label */
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0px;
+
+  --text-label-small: 13px;
+  --text-label-small--line-height: 18px;
+  --text-label-small--font-weight: 500;
+  --text-label-small--letter-spacing: 0px;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 18px;
+  --text-caption--font-weight: 400;
+  --text-caption--letter-spacing: 0px;
+
+  --text-button: 14px;
+  --text-button--line-height: 20px;
+  --text-button--font-weight: 500;
+  --text-button--letter-spacing: 0px;
+}

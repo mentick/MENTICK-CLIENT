@@ -1,0 +1,37 @@
+/* Gradient Colors */
+
+@theme static {
+  /* Gradient Primitives */
+  --color-gradient-violet: #9e30ff;
+  --color-gradient-indigo: #3033ff;
+  --color-gradient-azure: #178efe;
+  --color-gradient-cyan: #3af2ff;
+  --color-gradient-mint: #d7fdf0;
+  --color-gradient-purple: #8500aa;
+  --color-gradient-blue: #1a8cf8;
+  --color-gradient-sky: #b9ecff;
+  --color-gradient-lavender: #d2b4ff;
+}
+
+/* Gradient/Spectrum */
+@utility bg-gradient-spectrum {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-gradient-violet) 0%,
+    var(--color-gradient-indigo) 12.02%,
+    var(--color-gradient-azure) 37.38%,
+    var(--color-gradient-cyan) 71.35%,
+    var(--color-gradient-mint) 100%
+  );
+}
+
+/* Gradient/Aurora */
+@utility bg-gradient-aurora {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-gradient-purple) 0%,
+    var(--color-gradient-blue) 46.43%,
+    var(--color-gradient-sky) 80.94%,
+    var(--color-gradient-lavender) 100%
+  );
+}
