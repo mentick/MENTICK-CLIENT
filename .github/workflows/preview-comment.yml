@@ -1,0 +1,153 @@
+name: Preview Comment
+
+on:
+  deployment_status:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  deployments: read
+  pull-requests: write
+
+jobs:
+  preview-comment:
+    name: PR Preview 댓글 갱신
+    if: >-
+      (github.event_name == 'deployment_status' &&
+       startsWith(github.event.deployment.environment, 'Preview') &&
+       contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    concurrency:
+      group: preview-comment-${{ github.event.deployment.sha || github.event.pull_request.head.sha }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Preview 댓글 갱신
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const deployment = context.payload.deployment;
+            const sha = deployment?.sha ?? context.payload.pull_request?.head.sha;
+            const terminalStates = ['success', 'failure', 'error'];
+
+            if (!sha) return;
+
+            // 최신 커밋과 일치하는 열린 PR을 찾음
+            const { data: pullRequests } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner,
+              repo,
+              commit_sha: sha,
+            });
+            const pullRequest = pullRequests.find((pr) =>
+              pr.state === 'open' &&
+              ['develop', 'main'].includes(pr.base.ref) &&
+              pr.head.sha === sha,
+            );
+            if (!pullRequest) return;
+
+            const issue = { owner, repo, issue_number: pullRequest.number };
+            const comments = await github.paginate(github.rest.issues.listComments, issue);
+
+            // 해당 커밋의 완료된 Preview 상태를 조회
+            const deployments = await github.paginate(github.rest.repos.listDeployments, {
+              owner,
+              repo,
+              sha,
+              per_page: 100,
+            });
+            const statuses = [];
+
+            for (const item of deployments) {
+              if (!item.environment?.startsWith('Preview')) continue;
+
+              const { data } = await github.rest.repos.listDeploymentStatuses({
+                owner,
+                repo,
+                deployment_id: item.id,
+                per_page: 100,
+              });
+              statuses.push(...data.filter(({ state }) => terminalStates.includes(state)));
+            }
+
+            const result = statuses.sort(
+              (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+            )[0];
+            if (!result) return;
+
+            // 댓글을 쓰기 직전에 PR head가 아직 같은 커밋인지 확인
+            const { data: currentPr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: pullRequest.number,
+            });
+            if (currentPr.state !== 'open' || currentPr.head.sha !== sha) return;
+
+            const previewUrl = result.environment_url || result.target_url;
+            const deploymentUrl = result.target_url || result.environment_url;
+            const succeeded = result.state === 'success';
+            if (succeeded && !previewUrl) return;
+
+            const marker = '<!-- mentick-preview-deployment -->';
+            const body = [
+              marker,
+              succeeded ? '## 🧑‍🩰 Preview 배포 완료' : '## 🚨 Preview 배포 실패',
+              '',
+              succeeded
+                ? `💁‍♀️ [최신 Preview 확인하기](${previewUrl})`
+                : deploymentUrl
+                  ? `🔎 [Vercel 배포 상세 확인하기](${deploymentUrl})`
+                  : 'Vercel 배포 로그를 확인해 주세요.',
+              `💌 커밋: \`${sha.slice(0, 7)}\``,
+              `<!-- mentick-preview-sha:${sha} -->`,
+            ].join('\n');
+
+            // PR마다 댓글 하나만 유지하고 최신 결과로 갱신
+            const existing = comments.find((comment) =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                ...issue,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({ ...issue, body });
+            }
+
+            // 동시 실행이 만든 중복 중 현재 PR head의 결과를 우선 유지
+            const { data: latestPr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: pullRequest.number,
+            });
+            const updatedComments = await github.paginate(github.rest.issues.listComments, issue);
+            const markerComments = updatedComments
+              .filter((comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker),
+              )
+              .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id);
+            const currentHeadPrefix = `💌 커밋: \`${latestPr.head.sha.slice(0, 7)}\``;
+            const currentHeadComments = markerComments.filter((comment) =>
+              comment.body?.includes(`<!-- mentick-preview-sha:${latestPr.head.sha} -->`) ||
+              comment.body?.includes(currentHeadPrefix),
+            );
+            const commentToKeep = currentHeadComments.at(-1) ?? markerComments.at(-1);
+
+            for (const duplicate of markerComments.filter((comment) => comment.id !== commentToKeep?.id)) {
+              try {
+                await github.rest.issues.deleteComment({
+                  ...issue,
+                  comment_id: duplicate.id,
+                });
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
