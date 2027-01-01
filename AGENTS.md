@@ -50,5 +50,7 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 
 - `pnpm dev`로 앱을 실행해 변경된 화면과 동작을 확인합니다.
 - 코드 변경 후 관련 검증을 실행합니다. `pnpm lint`는 린트, `pnpm build`는 타입 검사와 빌드에 사용합니다.
-- 현재 브랜치의 `package.json`에 등록된 테스트 스크립트를 사용합니다. `test`는 `pnpm test`로 watch 모드에서 실행하고, `test:run`은 `pnpm test:run`으로 한 번 실행합니다. 스크립트가 없는 브랜치에서는 테스트를 실행할 수 없었던 이유를 남깁니다.
+- 현재 브랜치의 `package.json`에 등록된 테스트 스크립트를 사용합니다. 스크립트가 없으면 테스트를 실행할 수 없었던 이유를 남깁니다.
+- `src/` 아래 Vitest 테스트는 `pnpm test`로 watch 모드에서 실행하거나 `pnpm test:run`으로 한 번 실행합니다.
+- `e2e/` 아래 Playwright 테스트를 추가하거나 수정했으면 `pnpm e2e`로 확인합니다.
 - 작업을 마칠 때 변경 내용과 실제로 실행한 검증 결과를 공유합니다. 확인이 남은 항목이 있으면 함께 적습니다.
