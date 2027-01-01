@@ -4,22 +4,22 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 
 ## 프로젝트 구조
 
-| 경로 | 역할 |
-| --- | --- |
-| `src/main.tsx` | 앱 진입점 |
-| `src/app` | 라우팅, 전역 Provider, 공통 레이아웃 등 앱 전체 구성 |
-| `src/pages` | 라우트에 대응하는 화면 구성 |
-| `src/features` | 인증, 녹음 등 기능별 사용자 동작과 로직 |
-| `src/shared` | 여러 화면이나 기능에서 재사용하는 UI, API, 훅, 유틸 등 |
+| 경로           | 역할                                                   |
+| -------------- | ------------------------------------------------------ |
+| `src/main.tsx` | 앱 진입점                                              |
+| `src/app`      | 라우팅, 전역 Provider, 공통 레이아웃 등 앱 전체 구성   |
+| `src/pages`    | 라우트에 대응하는 화면 구성                            |
+| `src/features` | 인증, 녹음 등 기능별 사용자 동작과 로직                |
+| `src/shared`   | 여러 화면이나 기능에서 재사용하는 UI, API, 훅, 유틸 등 |
 
 레이어 간 import는 표에 나온 하위 레이어로만 허용하며, 중간 레이어는 건너뛰어도 됩니다.
 
 | 현재 레이어 | 직접 import할 수 있는 다른 레이어 |
-| --- | --- |
-| `app` | `pages`, `features`, `shared` |
-| `pages` | `features`, `shared` |
-| `features` | `shared` |
-| `shared` | 없음 |
+| ----------- | --------------------------------- |
+| `app`       | `pages`, `features`, `shared`     |
+| `pages`     | `features`, `shared`              |
+| `features`  | `shared`                          |
+| `shared`    | 없음                              |
 
 - `src/` 내부 모듈을 import할 때는 `@app`, `@pages`, `@features`, `@shared` 절대 경로 별칭을 사용합니다.
 - `pages`와 `features`에서는 같은 레이어의 다른 슬라이스를 직접 import하지 않습니다.

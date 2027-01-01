@@ -1,5 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
-import { isAxiosError } from "axios";
+import { QueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -7,11 +7,7 @@ export const queryClient = new QueryClient({
       staleTime: 60 * 1000,
       gcTime: 5 * 60 * 1000,
       retry: (failureCount, error) => {
-        if (
-          !import.meta.env.PROD ||
-          failureCount >= 1 ||
-          !isAxiosError(error)
-        ) {
+        if (!import.meta.env.PROD || failureCount >= 1 || !isAxiosError(error)) {
           return false;
         }
 
@@ -22,9 +18,9 @@ export const queryClient = new QueryClient({
         }
 
         return (
-          error.code === "ERR_NETWORK" ||
-          error.code === "ECONNABORTED" ||
-          error.code === "ETIMEDOUT"
+          error.code === 'ERR_NETWORK' ||
+          error.code === 'ECONNABORTED' ||
+          error.code === 'ETIMEDOUT'
         );
       },
       refetchOnWindowFocus: false,

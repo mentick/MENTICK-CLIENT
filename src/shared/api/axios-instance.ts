@@ -1,6 +1,6 @@
-import axios from "axios";
+import axios from 'axios';
 
-import { API_BASE_URL } from "@shared/config/env";
+import { API_BASE_URL } from '@shared/config/env';
 
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,

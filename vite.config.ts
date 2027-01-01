@@ -1,24 +1,23 @@
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
-import { fileURLToPath, URL } from "node:url";
+import { fileURLToPath, URL } from 'node:url';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
 
-const resolvePath = (path: string) =>
-  fileURLToPath(new URL(path, import.meta.url));
+const resolvePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@app": resolvePath("./src/app"),
-      "@pages": resolvePath("./src/pages"),
-      "@features": resolvePath("./src/features"),
-      "@shared": resolvePath("./src/shared"),
+      '@app': resolvePath('./src/app'),
+      '@pages': resolvePath('./src/pages'),
+      '@features': resolvePath('./src/features'),
+      '@shared': resolvePath('./src/shared'),
     },
   },
   test: {
-    environment: "jsdom",
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    setupFiles: "./src/test/setup.ts",
+    environment: 'jsdom',
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    setupFiles: './src/test/setup.ts',
     passWithNoTests: true,
   },
 });
