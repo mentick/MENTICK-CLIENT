@@ -16,6 +16,7 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 - `src/` 내부 모듈을 import할 때는 `@app`, `@pages`, `@features`, `@shared` 절대 경로 별칭을 사용합니다.
 - `pages`와 `features`에서는 같은 레이어의 다른 슬라이스를 직접 import하지 않습니다.
 - 특정 화면의 상태나 데이터 가공 로직은 그 화면이나 기능에 둡니다. `shared`에는 여러 곳에서 재사용할 수 있는 코드가 들어갑니다.
+- 페이지를 이동할 때는 `@shared/config/route-path`에서 가져온 `ROUTE_PATH` 상수를 사용합니다.
 
 ## 코드 컨벤션
 
@@ -30,6 +31,7 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 ## 이슈, 커밋과 PR
 
 - 이슈 초안을 작성할 때 작업 유형에 맞는 [기능](.github/ISSUE_TEMPLATE/feature.yml), [버그 수정](.github/ISSUE_TEMPLATE/fix.yml), [리팩터링](.github/ISSUE_TEMPLATE/refactor.yml) 템플릿을 열어 제목 접두사와 필수 항목을 따릅니다.
+- 작업 브랜치는 `develop`에서 분기하고 `<type>/<작업명>/#<이슈번호>` 형식으로 이름을 짓습니다. 예를 들어 `init/ai-agent-setting/#33`처럼 작성합니다.
 - 커밋 메시지는 `type: 메시지` 형식을 사용합니다. 초기 설정에는 `init`, 기능에는 `feat`, 버그 수정에는 `fix`, 구조 개선에는 `refactor`, 그 외 설정 정리에는 `chore`를 주로 사용합니다.
 - PR 제목은 `[Init] 작업 설명`, `[Feat] 작업 설명`, `[Fix] 작업 설명`처럼 `[Type]`으로 시작합니다. 하나의 PR에는 가능한 한 하나의 작업을 담습니다.
 - PR 본문은 [PR 템플릿](.github/PULL_REQUEST_TEMPLATE.md)을 따릅니다. 관련 이슈, 변경 이유와 작업 내용, 검증 방법과 결과를 남깁니다. 도구를 처음 도입할 때는 어떤 도구인지와 Mentick에 도입한 이유도 적습니다.
