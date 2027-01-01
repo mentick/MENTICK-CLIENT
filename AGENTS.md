@@ -24,7 +24,7 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 - `src/` 내부 모듈을 import할 때는 `@app`, `@pages`, `@features`, `@shared` 절대 경로 별칭을 사용합니다.
 - `pages`와 `features`에서는 같은 레이어의 다른 슬라이스를 직접 import하지 않습니다.
 - 특정 화면의 상태나 데이터 가공 로직은 그 화면이나 기능에 둡니다. `shared`에는 여러 곳에서 재사용할 수 있는 코드가 들어갑니다.
-- 페이지를 이동할 때는 `@shared/config/route-path`에서 가져온 `ROUTE_PATH` 상수를 사용합니다.
+- 페이지를 이동할 때는 [라우트 설정](src/shared/config/route-path.ts)의 `ROUTE_PATH`를 `@shared/config/route-path`에서 가져와 사용합니다. 새 경로가 필요하면 `ROUTE_PATH`에 먼저 등록합니다.
 
 ## 코드 컨벤션
 
@@ -50,5 +50,5 @@ Mentick-CLIENT는 React, TypeScript, Vite를 사용합니다. 패키지 매니�
 
 - `pnpm dev`로 앱을 실행해 변경된 화면과 동작을 확인합니다.
 - 코드 변경 후 관련 검증을 실행합니다. `pnpm lint`는 린트, `pnpm build`는 타입 검사와 빌드에 사용합니다.
-- `pnpm test`는 테스트를 watch 모드로 실행합니다. 테스트를 추가하거나 수정한 뒤 한 번만 확인할 때는 `pnpm test:run`을 사용합니다.
+- 현재 브랜치의 `package.json`에 등록된 테스트 스크립트를 사용합니다. `test`는 `pnpm test`로 watch 모드에서 실행하고, `test:run`은 `pnpm test:run`으로 한 번 실행합니다. 스크립트가 없는 브랜치에서는 테스트를 실행할 수 없었던 이유를 남깁니다.
 - 작업을 마칠 때 변경 내용과 실제로 실행한 검증 결과를 공유합니다. 확인이 남은 항목이 있으면 함께 적습니다.
