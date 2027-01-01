@@ -1,10 +1,9 @@
 import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 const resolvePath = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -14,5 +13,11 @@ export default defineConfig({
       '@features': resolvePath('./src/features'),
       '@shared': resolvePath('./src/shared'),
     },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    setupFiles: './src/test/setup.ts',
+    passWithNoTests: true,
   },
 });
